@@ -1086,6 +1086,7 @@ function viewConta(){
   return `${head('Minha conta','')}
   <div class="grid g2">
   ${contaOnline()}
+  ${whatsCard()}
   ${controlesCard()}
   ${contasCard()}
   <div class="card"><h3>Perfil</h3><div class="sub">Seus dados de usuário.</div>
@@ -1485,9 +1486,26 @@ function sbInit(){
 window.addEventListener('online',()=>{if(sess){if(sync.dirty)push();else syncStart()}});
 window.addEventListener('offline',()=>{if(sess)setSt('offline')});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sess&&!sync.busy&&!modal){if(sync.dirty)push();else syncStart()}});
-setInterval(()=>{if(!sess||sync.busy)return;if(sync.dirty)push();else if(isGroup()&&!modal&&document.visibilityState==='visible')syncStart()},isFinite(window.__SOBRA_POLL)?window.__SOBRA_POLL:45000);
+setInterval(()=>{if(!sess||sync.busy)return;if(sync.dirty)push();else if(!modal&&document.visibilityState==='visible')syncStart()},isFinite(window.__SOBRA_POLL)?window.__SOBRA_POLL:45000);
 function switcher(){if(!sess||!carts.length)return '';return `<select class="cartsel" data-change="cart" title="Trocar de controle">${carts.map(c=>`<option value="${c.id}" ${c.id===cur?'selected':''}>${c.tipo==='grupo'?'👥 ':''}${esc(c.nome)}</option>`).join('')}<option value="__novo">+ Novo grupo…</option></select>`}
 function convitesBanner(){return convites.map(c=>`<div class="convite"><span>Você foi convidado para o grupo <b>${esc(c.carteira_nome||'compartilhado')}</b>.</span><span style="display:flex;gap:8px"><button class="btn sm" data-a="convAceitar" data-id="${c.id}">Aceitar</button><button class="btn ghost sm" data-a="convRecusar" data-id="${c.id}">Recusar</button></span></div>`).join('')}
+// ---------------- WhatsApp: conectar o número ao Sobra
+const WA_BOT='15556616065'; // número do bot com DDI, só dígitos (ex.: 15551234567). Vazio = mostra só o código.
+let wa={carregado:false,vinc:null,codigo:null,exp:0,busy:false};
+async function waCarregar(){if(!sb||!sess)return;try{const {data}=await sb.from('whatsapp_vinculos').select('telefone,carteira_id').eq('user_id',sess.user.id).maybeSingle();wa.vinc=data||null}catch(e){wa.vinc=null}wa.carregado=true;render()}
+function whatsCard(){
+  if(!sess)return '';if(!wa.carregado){waCarregar();return `<div class="card"><h3>WhatsApp</h3><div class="sub">Carregando…</div></div>`}
+  if(wa.vinc){const t=wa.vinc.telefone;const fmt='+'+t.slice(0,2)+' '+t.slice(2,4)+' '+t.slice(4,-4)+'-'+t.slice(-4);
+    return `<div class="card"><h3>WhatsApp</h3><div class="sub">Conectado ao número <b>${esc(fmt)}</b>. É só mandar mensagens como “mercado 85” ou “quanto tenho?”.</div>
+    <div class="field" style="max-width:360px"><label>Lançar por padrão em</label><select class="inp" data-change="waPadrao">${carts.map(c=>`<option value="${c.id}" ${c.id===wa.vinc.carteira_id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select><div class="fhint">Para lançar em outro controle, comece a mensagem com o nome dele: “${esc((carts.find(c=>c.tipo==='grupo')||{nome:'Casa'}).nome)}: mercado 300”.</div></div>
+    <button class="btn ghost sm" data-a="waDesconectar">Desconectar este número</button></div>`}
+  const vivo=wa.codigo&&Date.now()<wa.exp;
+  return `<div class="card"><h3>WhatsApp</h3><div class="sub">Lance gastos e pergunte o saldo mandando mensagem, sem abrir o app.</div>
+  ${vivo?`<div style="text-align:center;padding:10px 0"><div class="fhint">Mande esta mensagem para o bot do Sobra:</div><div style="font-size:30px;font-weight:800;letter-spacing:.08em;margin:6px 0">SOBRA ${wa.codigo}</div>
+   ${WA_BOT?`<a class="btn" href="https://wa.me/${WA_BOT}?text=${encodeURIComponent('SOBRA '+wa.codigo)}" target="_blank" rel="noopener">Abrir no WhatsApp</a>`:''}<div class="fhint" style="margin-top:8px">Vale por 15 minutos. Depois de mandar, toque em “Já mandei”.</div>
+   <div style="margin-top:8px"><button class="btn ghost sm" data-a="waRecarregar">Já mandei</button></div></div>`
+  :`<button class="btn" data-a="waCodigo" ${wa.busy?'disabled':''}>${wa.busy?'Gerando…':'Conectar WhatsApp'}</button><div class="fhint" style="margin-top:6px">Vai lançar em “${esc((curCart()||{nome:'Pessoal'}).nome)}”, o controle aberto agora. Dá para mudar depois.</div>`}</div>`;
+}
 function contasCard(){
   const C=S.contas||[];const tr=S.moves.filter(m=>m.tipo==='transf').sort((a,b)=>a.data<b.data?1:-1).slice(0,5);
   return `<div class="card"><h3>Suas contas</h3><div class="sub">As contas onde o dinheiro entra e sai (Itaú, Nubank, Mercado Pago…). O saldo da planilha continua sendo um só; a separação aparece na Análise.${isGroup()?' Estas contas são deste grupo.':''}</div>
@@ -1599,6 +1617,9 @@ const ACT={
  termoAdd(el){const f=el.closest('form');const t=normTxt(f.termo.value);if(!t)return;S.termos=S.termos||{};S.termos[t]=modal.id;f.termo.value='';
   let n=0;for(const m of S.moves)if(m.tipo!=='save'&&m.tipo!=='resg'&&!m.cat){const c=classificarM(m);if(c){m.cat=c;n++}}persist();if(n)toast(`${n} lançamento(s) sem categoria foram organizados`)},
  termoDel(el){delete (S.termos||{})[el.dataset.v];persist()},
+ async waCodigo(){wa.busy=true;render();try{const {data,error}=await sb.rpc('gerar_codigo_whatsapp',{p_carteira:cur});if(error)throw error;wa.codigo=data;wa.exp=Date.now()+15*60e3}catch(e){toast('Não consegui gerar o código: '+(e.message||e))}wa.busy=false;render()},
+ waRecarregar(){wa.carregado=false;render()},
+ async waDesconectar(el){if(!arm(el,'Clique de novo para desconectar'))return;try{await sb.from('whatsapp_vinculos').delete().eq('user_id',sess.user.id);wa.vinc=null;wa.codigo=null;render();toast('WhatsApp desconectado')}catch(e){toast('Não consegui desconectar')}},
  anSel(el){anSel=el.dataset.v||null;render()},
  contaPadrao(el){S.contaPadrao=el.dataset.v;persist()},
  contaRen(el){modal={kind:'contaRen',id:el.dataset.v};render()},
@@ -1782,6 +1803,7 @@ document.addEventListener('change',e=>{
     if(raw===''){delete S.diario[d];if(d===S.saldoData)S.saldoInicial+=old}else{const v=parseMoney(raw);S.diario[d]=v;if(d===S.saldoData)S.saldoInicial-=(v-old)}
     persist();render()}
   if(a==='occDate'){const e=dayEv(el.dataset.i);if(e&&el.value&&el.value!==e.date)moveOcc(e,el.value);return}
+  if(a==='waPadrao'){sb.rpc('whatsapp_controle_padrao',{p_carteira:el.value}).then(({error})=>{if(error)toast('Não consegui trocar: '+error.message);else{wa.vinc.carteira_id=el.value;toast('O WhatsApp agora lança em '+((carts.find(c=>c.id===el.value)||{}).nome||''))}});return}
   if(a==='catPer'){catPer=el.value;render();return}
   if(a==='anPer'){anPer=el.value;anSel=null;render();return}
   if(a==='metaSet'){S.diarioManual=Math.max(0,parseMoney(el.value));persist();render()}
