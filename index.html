@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sobra">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Sobra — seu saldo de amanhã, hoje</title>
+<title>Sobra — controle financeiro</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -122,24 +122,7 @@ button,input,select{font:inherit;color:inherit}
 .verdict h2{margin:0 0 4px;font-size:24px;letter-spacing:-.03em}.verdict p{margin:0;color:var(--ink);opacity:.85}
 .note{background:var(--warn-soft);color:var(--ink);border-radius:14px;padding:12px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-weight:600;z-index:90;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-.welcome{max-width:520px;margin:4vh auto;padding:0 16px 40px}
-.ehero{padding:24px 24px 20px;margin-bottom:-28px;padding-bottom:48px}
-.ebrand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em}
-.elogo{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.18);display:grid;place-items:center}.elogo svg{width:20px;height:20px}
-.elema{font-size:clamp(28px,6vw,38px);font-weight:800;letter-spacing:-.035em;line-height:1.08;margin:18px 0 8px}
-.echips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.echips span{background:rgba(255,255,255,.14);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600}
-.ecard{position:relative;z-index:1;margin:0 10px;padding:22px}
-.etabs{display:flex;width:100%;margin-bottom:16px}.etabs button{flex:1;padding:9px}
-.estep{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
-.ealt .sep{display:none}.ealt{display:flex;gap:6px 16px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--muted)}
-.ebig{font-size:40px;line-height:1;margin-bottom:8px}
-.fhint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.35}
-.enext{background:var(--chip);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4;margin-bottom:14px}
-.ecomo{margin:22px 10px 0}.ecomo h3{margin:0 0 12px}
-.epasso{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
-.epasso>b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:14px}
-.epasso .t{font-weight:700}.epasso .s{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.4}
-.eseg{margin-top:12px;font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.welcome{max-width:560px;margin:5vh auto;padding:0 16px}
 .welcome .hero{margin-bottom:18px}
 /* planilha */
 .pltop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:14px;margin-bottom:16px}
@@ -968,65 +951,16 @@ function modalSaldo(){
   <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn ghost" data-a="closeModal">Cancelar</button><button class="btn">Atualizar</button></div></form></div></div>`;
 }
 
-// ---------------------------------------------------------------- entrada (conta primeiro, depois os números)
-let entry={step:'criar'};
-const LEMA='Seu saldo de amanhã, hoje.';
-function heroEntrada(){
-  return `<div class="hero ehero"><div class="ebrand"><span class="elogo">${icon('leaf')}</span>Sobra</div>
-  <div class="elema">${LEMA}</div>
-  <div class="msg">Lance o que entra e o que sai e veja, dia a dia, quanto vai sobrar — antes de gastar.</div>
-  <div class="echips"><span>📅 Planilha dia a dia</span><span>💳 Cartões e faturas</span><span>👥 Controle a dois</span></div></div>`;
-}
 function welcome(){
-  const st=entry.step;const busy=entry.busy?'disabled':'';
-  const msg=(entry.ok?`<div class="note" style="margin:12px 0 0;background:var(--accent-soft)"><span>${esc(entry.ok)}</span></div>`:'')+(entry.err?`<div class="note" style="margin:12px 0 0;background:var(--bad-soft)"><span>${esc(entry.err)}</span></div>`:'');
-  const offline=!sb?'<div class="note"><span>A conexão com a nuvem não está disponível aqui. Você pode usar sem conta, só neste aparelho.</span></div>':'';
-  const alt=`<div class="ealt"><button type="button" class="linkbtn" data-a="entryLocal">Usar sem conta, só neste aparelho</button><span class="sep">·</span><button type="button" class="linkbtn" data-a="demo">Ver com dados de exemplo</button></div>`;
-  let card='';
-  if(sess&&(afterLogin.on||sync.st==='sync')&&!entry.perfil){
-    card=`<div class="card ecard"><h3>Carregando seus dados…</h3><div class="sub" style="margin:0">Conectado como ${esc(sess.user.email||'')}.</div></div>`;
-  }else if(sess||entry.step==='perfil'){
-    const nome=entry.nome||(sess&&sess.user.user_metadata&&sess.user.user_metadata.nome)||localStorage.getItem('sobra.meunome')||'';
-    card=`<div class="card ecard"><div class="estep">${sess?'Passo 2 de 2':'Sem conta · só neste aparelho'}</div><h3>${nome?'Falta pouco, '+esc(nome.split(' ')[0])+'!':'Falta pouco!'}</h3><div class="sub">Com estes números o Sobra monta a sua planilha a partir de hoje. Não precisa ser exato: dá para corrigir tudo depois.</div>
-    <form data-f="setup">${sess?`<input type="hidden" name="nome" value="${esc(nome)}">`:`<div class="field"><label>Seu nome</label><input name="nome" value="${esc(nome)}" placeholder="Como te chamar" autocomplete="given-name"></div>`}
-     <div class="field"><label>Quanto tem na conta hoje</label><input name="saldo" inputmode="decimal" placeholder="0,00" required autocomplete="off"><div class="fhint">O saldo que aparece agora no app do banco. É o ponto de partida da planilha.</div></div>
-     <div class="field"><label>Dinheiro já guardado</label><input name="guardado" inputmode="decimal" placeholder="0,00" autocomplete="off"><div class="fhint">Reserva, poupança, investimentos. Fica separado da conta, mas soma no seu patrimônio. Se não tiver, deixe em branco.</div></div>
-     <div class="two"><div class="field"><label>Renda mensal</label><input name="renda" inputmode="decimal" placeholder="0,00" autocomplete="off"></div><div class="field"><label>Dia que recebe</label><input type="number" name="dia" min="1" max="31" value="5"></div></div>
-     <div class="fhint" style="margin:-6px 0 14px">Opcional. O salário vira uma entrada fixa de todo mês. Se ele varia, coloque um valor médio e ajuste mês a mês depois.</div>
-     <div class="enext"><b>Depois de começar:</b> lance as contas de todo mês (aluguel, internet, assinaturas), as parcelas e os cartões em <b>Lançamentos</b>. Os gastos do dia a dia vão em <b>Avulsos</b>.</div>
-     <button class="btn block">Começar a usar</button></form>
-    ${sess?`<div class="ealt"><span>Conectado como ${esc(sess.user.email||'')}</span><span class="sep">·</span><button type="button" class="linkbtn" data-a="logout">Sair</button></div>`:`<div class="ealt"><button type="button" class="linkbtn" data-a="entryGo" data-v="criar">Prefiro criar uma conta</button></div>`}</div>`;
-  }else if(st==='confira'){
-    card=`<div class="card ecard"><div class="ebig">📬</div><h3>Confira seu e-mail</h3><div class="sub">Mandamos um link de confirmação para <b>${esc(entry.email||'')}</b>. Abra o e-mail (olhe também o spam), toque em “Confirmar minha conta” e volte aqui.</div>
-    <button class="btn block" data-a="entryGo" data-v="entrar">Já confirmei — entrar</button>
-    <div class="ealt"><button type="button" class="linkbtn" data-a="entryResend" ${busy}>Reenviar e-mail</button><span class="sep">·</span><button type="button" class="linkbtn" data-a="entryGo" data-v="criar">Usar outro e-mail</button></div>${msg}</div>`;
-  }else if(st==='esqueci'){
-    card=`<div class="card ecard"><h3>Esqueci a senha</h3><div class="sub">Vamos mandar um link para você criar uma senha nova.</div>
-    <form data-f="wEsqueci"><div class="field"><label>E-mail</label><input type="email" name="email" value="${esc(entry.email||'')}" required autocomplete="email"></div><button class="btn block" ${busy}>${entry.busy?'Enviando…':'Mandar link'}</button></form>
-    <div class="ealt"><button type="button" class="linkbtn" data-a="entryGo" data-v="entrar">Voltar</button></div>${msg}</div>`;
-  }else{
-    const criar=st!=='entrar';
-    card=`<div class="card ecard">${offline}<div class="tabs etabs"><button type="button" class="${criar?'on':''}" data-a="entryGo" data-v="criar">Criar conta</button><button type="button" class="${criar?'':'on'}" data-a="entryGo" data-v="entrar">Já tenho conta</button></div>
-    ${criar?`<div class="estep">Passo 1 de 2</div><form data-f="wSignup">
-      <div class="field"><label>Seu nome</label><input name="nome" value="${esc(entry.nome||'')}" placeholder="Como te chamar" required autocomplete="given-name"></div>
-      <div class="field"><label>E-mail</label><input type="email" name="email" value="${esc(entry.email||'')}" required autocomplete="email"></div>
-      <div class="field"><label>Senha (mínimo 8 caracteres)</label><input type="password" name="senha" minlength="8" required autocomplete="new-password"></div>
-      <button class="btn block" ${busy||(!sb?'disabled':'')}>${entry.busy?'Criando…':'Criar conta'}</button>
-      <div class="dhint" style="text-align:center;margin-top:8px">Seus dados ficam na sua conta e aparecem no PC e no celular.</div></form>`
-    :`<form data-f="wSignin">
-      <div class="field"><label>E-mail</label><input type="email" name="email" value="${esc(entry.email||sync.email||'')}" required autocomplete="email"></div>
-      <div class="field"><label>Senha</label><input type="password" name="senha" required autocomplete="current-password"></div>
-      <button class="btn block" ${busy||(!sb?'disabled':'')}>${entry.busy?'Entrando…':'Entrar'}</button></form>
-      <div class="ealt"><button type="button" class="linkbtn" data-a="entryGo" data-v="esqueci">Esqueci a senha</button></div>`}
-    ${msg}${alt}</div>`;
-  }
-  const como=(!sess&&entry.step!=='perfil')?`<div class="ecomo"><h3>Como o Sobra funciona</h3>
-   <div class="epasso"><b>1</b><div><div class="t">Você lança o que entra e o que sai</div><div class="s">Contas de todo mês e parcelas são <b>fixas</b>; café, mercado e Uber são <b>avulsas</b>. Compras no cartão caem sozinhas na fatura certa.</div></div></div>
-   <div class="epasso"><b>2</b><div><div class="t">O Sobra calcula o seu saldo de cada dia</div><div class="s">Uma planilha dia a dia, dos próximos 12 meses, mostra quanto vai ter na conta e avisa quando o dinheiro fica apertado.</div></div></div>
-   <div class="epasso"><b>3</b><div><div class="t">Antes de gastar, você sabe se cabe</div><div class="s">Simule uma compra, à vista ou parcelada, e veja na hora o efeito no seu saldo.</div></div></div>
-   <div class="epasso"><b>4</b><div><div class="t">Sozinho ou a dois</div><div class="s">Cada pessoa tem o seu controle pessoal e pode criar um grupo para as contas da casa.</div></div></div>
-   <div class="eseg">🔒 Seus dados ficam na sua conta, com acesso só seu. Funciona no computador e no celular.</div></div>`:'';
-  return `<div class="welcome">${heroEntrada()}${card}${como}</div>`;
+  return `<div class="welcome"><div class="hero"><div class="lbl">Bem-vindo ao</div><div class="big">Sobra</div><div class="msg">Descubra se uma compra cabe antes de fazê-la. Seu saldo é projetado dia a dia para os próximos 12 meses.</div></div>
+  <div class="card"><form data-f="setup">
+   <div class="field"><label>Como posso te chamar?</label><input name="nome" placeholder="Seu nome" autocomplete="off"></div>
+   <div class="two"><div class="field"><label>Saldo em conta hoje</label><input name="saldo" inputmode="decimal" placeholder="0,00" required autocomplete="off"></div>
+   <div class="field"><label>Dinheiro já guardado</label><input name="guardado" inputmode="decimal" placeholder="0,00" autocomplete="off"></div></div>
+   <div class="two"><div class="field"><label>Renda mensal líquida</label><input name="renda" inputmode="decimal" placeholder="0,00" autocomplete="off"></div><div class="field"><label>Dia que recebe</label><input type="number" name="dia" min="1" max="31" value="5"></div></div>
+   <button class="btn block">Começar</button></form>
+   <button class="btn ghost block" style="margin-top:10px" data-a="demo">Ver com dados de exemplo</button>
+   <button class="linkbtn" style="display:block;margin:12px auto 0" data-a="loginOpen">Já uso o Sobra online — entrar</button></div></div>`;
 }
 
 const NAV=[['planilha','Planilha','grid'],['lanc','Lançamentos','list'],['diario','Avulsos','book'],['resumo','Resumo','home'],['sim','Simulador','spark'],['conta','Minha conta','user']];
@@ -1036,7 +970,7 @@ function render(keepScroll){
   applyTheme();
   const app=document.getElementById('app');
   if(!S.setup&&sess&&cur&&isGroup()){app.innerHTML=`<div class="welcome"><div class="card"><h3>Carregando “${esc(curCart().nome)}”…</h3><div class="sub">Buscando os dados do grupo na nuvem.</div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-a="syncNow">Tentar de novo</button><button class="btn ghost" data-a="grupoZero">Começar este grupo do zero</button>${carts.length>1?`<button class="btn ghost" data-a="cartGo" data-id="${carts.find(c=>c.tipo==='pessoal').id}">Voltar ao pessoal</button>`:''}</div></div></div>`;return}
-  if(!S.setup){let mw='';try{if(modal&&modal.kind==='login'&&modal.step==='nova')mw=modalLogin();else if(modal&&modal.kind==='sync')mw=modalSync()}catch(e){}app.innerHTML=(convites.length?'<div style="max-width:640px;margin:16px auto 0;padding:0 16px">'+convitesBanner()+'</div>':'')+welcome()+mw+(toastMsg?`<div class="toast"><span>${esc(toastMsg)}</span></div>`:'');return}
+  if(!S.setup){let mw='';try{if(modal&&modal.kind==='login')mw=modalLogin();else if(modal&&modal.kind==='sync')mw=modalSync()}catch(e){}app.innerHTML=(convites.length?'<div style="max-width:640px;margin:16px auto 0;padding:0 16px">'+convitesBanner()+'</div>':'')+welcome()+mw+(toastMsg?`<div class="toast"><span>${esc(toastMsg)}</span></div>`:'');return}
   let body='';try{body=(VIEWS()[view]||viewPlanilha)()}catch(e){body=`<div class="card">Erro ao exibir: ${esc(e.message)}</div>`;console.error(e)}
   const mobile=[['planilha','Planilha','grid'],['lanc','Lançam.','list'],['diario','Avulsos','book'],['resumo','Resumo','home'],['mais','Mais','more']];
   const onMore=['sim','conta','mais'].includes(view);
@@ -1104,15 +1038,12 @@ async function push(){
 }
 // a nuvem mudou (outro aparelho ou a outra pessoa do grupo): mescla e envia de novo
 async function remoteChanged(){
-  // trava enquanto mescla, para outro envio não sair com a versão velha no meio
-  sync.busy=true;let again=false;
   try{const r=await pull();
-    if(!r){sync.ver=null;sync.dirty=true;again=true;return}
+    if(!r){sync.ver=null;sync.dirty=true;return push()}
     if(sync.base==null&&S.setup){modal={kind:'sync',remote:r};render();return}
     S=migrate(merge3(sync.base,clone(S),r.dados));S.setup=true;persistLocal();
-    sync.ver=r.versao;sync.base=r.dados;sync.dirty=true;sync.gen++;syncSave();render();again=true;
+    sync.ver=r.versao;sync.base=r.dados;sync.dirty=true;sync.gen++;syncSave();render();return push();
   }catch(e){sync.err=String(e&&e.message||e);setSt('err')}
-  finally{sync.busy=false;if(again)push()}
 }
 function applyRemote(r,keepBackup){
   if(keepBackup&&S.setup)lsSet('sobra.copia-local.'+(cur||'x')+'.'+todayISO(),S);
@@ -1152,10 +1083,9 @@ async function loadConvites(){try{const em=(sess.user.email||'').toLowerCase();c
 async function loadMembros(id){try{const {data}=await sb.from('membros').select('user_id,email').eq('carteira_id',id);membros[id]=data||[];const {data:cv}=await sb.from('convites').select('id,email').eq('carteira_id',id);membros[id+':conv']=cv||[];render()}catch(e){}}
 async function afterLogin(){
   if(afterLogin.on)return;afterLogin.on=true;
-  try{sync.email=sess.user.email||sync.email;syncSave();const nm=sess.user.user_metadata&&sess.user.user_metadata.nome;if(nm&&!localStorage.getItem('sobra.meunome'))try{localStorage.setItem('sobra.meunome',nm)}catch(e){}
-    setSt('sync');render();await loadCarteiras();render();await syncStart()}
+  try{sync.email=sess.user.email||sync.email;syncSave();setSt('sync');await loadCarteiras();render();await syncStart()}
   catch(e){sync.err=String(e&&e.message||e);setSt('err');render()}
-  finally{afterLogin.on=false;if(!S.setup)render()}
+  finally{afterLogin.on=false}
 }
 async function trocarCarteira(id){
   if(!id||id===cur)return;
@@ -1257,10 +1187,6 @@ const ACT={
  guardModal(){modal={kind:'guard'};render()},
  saldoModal(){modal={kind:'saldo'};render()},
  closeModal(){modal=null;render()},
- entryGo(el){const v=el.dataset.v;entry={step:v,email:entry.email,nome:entry.nome};render()},
- entryLocal(){entry={step:'perfil',perfil:true,nome:entry.nome};render()},
- async entryResend(){if(!sb||!entry.email)return;entry.busy=true;entry.err=entry.ok=null;render();
-  try{const {error}=await sb.auth.resend({type:'signup',email:entry.email,options:IS_WEB?{emailRedirectTo:location.origin+location.pathname}:{}});if(error)throw error;entry.busy=false;entry.ok='Reenviamos o e-mail para '+entry.email+'.';render()}catch(e){entry.busy=false;entry.err=authErr(e);render()}},
  cardNew(){modal={kind:'card'};render()},
  fatEdit(el){modal={kind:'fat',id:el.dataset.id,ym:el.dataset.ym,back:modal&&modal.kind==='day'?modal:null};render()},
  fatPadrao(){const c=S.cards.find(x=>x.id===modal.id);setFatura(c,modal.ym,'','');modal=modal.back||null;persist();toast('Fatura voltou ao padrão do cartão')},
@@ -1369,20 +1295,7 @@ const FORMS={
  prefs(f){const d=new FormData(f);S.margem=parseMoney(d.get('margem'));S.horizonte=Math.max(30,Math.min(365,parseInt(d.get('horizonte'))||180));S.tema=d.get('tema');persist();toast('Preferências salvas')},
  sim(f){const d=new FormData(f);sim.desc=String(d.get('desc')).trim();sim.meio=d.get('meio')||'conta';sim.data=d.get('data')||todayISO();sim.parcelas=Math.max(1,parseInt(d.get('parcelas'))||1);
   const v=parseMoney(d.get('valor'));if(!v){toast('Informe o valor');return}sim.valor=v;runSim()},
- async wSignup(f){if(!sb)return;const d=new FormData(f);const nome=String(d.get('nome')||'').trim(),email=String(d.get('email')||'').trim().toLowerCase();
-  entry={step:'criar',nome,email,busy:true};render();
-  try{const {data,error}=await sb.auth.signUp({email,password:String(d.get('senha')),options:Object.assign({data:{nome}},IS_WEB?{emailRedirectTo:location.origin+location.pathname}:{})});if(error)throw error;
-   try{localStorage.setItem('sobra.meunome',nome)}catch(e){}sync.email=email;syncSave();
-   if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){entry={step:'entrar',email,err:'Este e-mail já tem conta. Entre com a sua senha.'};render();return}
-   if(data.session){sess=data.session;entry={step:'perfil',nome};render();afterLogin()}else{entry={step:'confira',email,nome};render()}}
-  catch(e){entry.busy=false;entry.err=authErr(e);render()}},
- async wSignin(f){if(!sb)return;const d=new FormData(f);const email=String(d.get('email')||'').trim().toLowerCase();entry={step:'entrar',email,busy:true,nome:entry.nome};render();
-  try{const {data,error}=await sb.auth.signInWithPassword({email,password:String(d.get('senha'))});if(error)throw error;sync.email=email;syncSave();sess=data.session;
-   const nm=sess.user.user_metadata&&sess.user.user_metadata.nome;if(nm&&!localStorage.getItem('sobra.meunome'))try{localStorage.setItem('sobra.meunome',nm)}catch(e){}
-   entry={step:'criar'};render();afterLogin()}catch(e){entry.busy=false;entry.err=authErr(e);render()}},
- async wEsqueci(f){if(!sb)return;const email=String(new FormData(f).get('email')||'').trim().toLowerCase();entry={step:'esqueci',email,busy:true};render();
-  try{const {error}=await sb.auth.resetPasswordForEmail(email,IS_WEB?{redirectTo:location.origin+location.pathname}:{});if(error)throw error;entry={step:'entrar',email,ok:'Se houver conta com '+email+', enviamos um link para criar uma senha nova.'};render()}catch(e){entry.busy=false;entry.err=authErr(e);render()}},
- setup(f){const d=new FormData(f);const t=todayISO();S=defaultState();S.setup=true;S.nome=String(d.get('nome')||'').trim()||meuNome();try{if(S.nome)localStorage.setItem('sobra.meunome',S.nome)}catch(e){}entry={step:'criar'};S.saldoInicial=Math.max(0,parseMoney(d.get('saldo')));S.saldoData=t;S.saldoTs=Date.now();
+ setup(f){const d=new FormData(f);const t=todayISO();S=defaultState();S.setup=true;S.nome=String(d.get('nome')).trim();S.saldoInicial=Math.max(0,parseMoney(d.get('saldo')));S.saldoData=t;S.saldoTs=Date.now();
   S.reserva={atual:Math.max(0,parseMoney(d.get('guardado'))),desde:t};
   const dg=parseMoney(d.get('diario'));if(dg>0)S.diarioManual=dg;
   const renda=parseMoney(d.get('renda'));
